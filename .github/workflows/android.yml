@@ -50,12 +50,20 @@ jobs:
         working-directory: build
         run: |
           npm init -y >/dev/null
-          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7
+          npm i @capacitor/core@7 @capacitor/cli@7 @capacitor/android@7 @capacitor/local-notifications@7
           npm i -D @capacitor/assets
+          # Capacitor-Laufzeit + Benachrichtigungs-Modul ohne Bundler einbinden
+          cp node_modules/@capacitor/core/dist/capacitor.js www/capacitor.js
+          cp node_modules/@capacitor/local-notifications/dist/plugin.js www/capacitor-ln.js
+          sed -i 's#</head>#<script src="capacitor.js"></script><script src="capacitor-ln.js"></script></head>#' www/index.html
+          grep -q 'capacitor-ln.js' www/index.html
           npx cap init "$APP_NAME" "$APP_ID" --web-dir www
           npx cap add android
           npx capacitor-assets generate --android
+          mkdir -p android/app/src/main/res/drawable
+          cp ../android-res/ic_stat_florian.png android/app/src/main/res/drawable/ic_stat_florian.png
           npx cap sync android
+          grep -q local-notifications android/capacitor.settings.gradle
           sed -i 's/<activity/<activity android:screenOrientation="portrait"/' android/app/src/main/AndroidManifest.xml
           sed -i "s/versionCode [0-9]*/versionCode ${{ github.run_number }}/; s/versionName \"[^\"]*\"/versionName \"1.${{ github.run_number }}\"/" android/app/build.gradle
 
